@@ -53,6 +53,8 @@ To enable cloud preferences, run `supabase/migrations/20261124_preferences.sql` 
 
 Run `supabase/migrations/20261125_commitment_history.sql` after the deadlines migration to show commitments across days. Unfinished items remain on the main list; completed items are available under **Completed commitments** and can be reopened. The upgrade preserves every existing row and its original date. Guest commitments follow the same display behavior.
 
+Run `supabase/migrations/20261130_commitment_priority.sql` after the history migration to enable saved priority order. Use the up/down buttons on unfinished commitments; the first item is the highest priority and is used in reminders. New commitments go to the bottom. Guests save order locally, and signed-in profiles save it in Supabase. Existing tasks, dates, and deadlines are preserved.
+
 ## Checks
 
 Run `npm run lint`, `npm test`, and `npm run build`. If your environment prevents Turbopack from starting its compiler process, use `npm run build -- --webpack`.

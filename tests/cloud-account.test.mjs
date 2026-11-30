@@ -128,3 +128,14 @@ test("guest preference requests are rejected and storage errors remain visible",
   assert.equal(response.status, 503);
   assert.match((await response.json()).error, /migration/);
 });
+
+test("priority moves use the cookie account and reject invalid direction", async () => {
+  const { commitments, calls } = routes();
+  const response = await commitments.POST(request({ operation: "move", id, day: "2026-11-30", direction: -1, email: "other@example.com" }));
+  assert.equal(response.status, 200);
+  assert.equal(calls[0].fn, "move_email_commitment");
+  assert.equal(calls[0].args.target_email, "ada@example.com");
+  assert.equal(calls[0].args.direction, -1);
+  assert.equal((await commitments.POST(request({ operation: "move", id, day: "2026-11-30", direction: 0 }))).status, 400);
+  assert.equal(calls.length, 1);
+});

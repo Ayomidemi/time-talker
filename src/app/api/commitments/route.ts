@@ -14,7 +14,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (!validDay(body?.day) || typeof body?.id !== "string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body.id)
-    || !["add", "update", "delete"].includes(body?.operation)
+    || !["add", "update", "delete", "move"].includes(body?.operation)
+    || (body.operation === "move" && body.direction !== -1 && body.direction !== 1)
     || (body.operation === "add" && (typeof body.title !== "string" || !body.title.trim() || body.title.trim().length > 120))
     || (body.operation === "add" && body.dueAt != null && (typeof body.dueAt !== "string"
       || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(body.dueAt)
@@ -24,6 +25,13 @@ export async function POST(request: Request) {
   }
   const account = await emailAccountDatabase();
   if (account.error) return account.error;
+  if (body.operation === "move") {
+    const { data, error } = await account.supabase.rpc("move_email_commitment", {
+      target_email: account.email, item_id: body.id, direction: body.direction,
+    });
+    if (error) return storageError(error);
+    return NextResponse.json({ commitments: data }, { headers: { "Cache-Control": "no-store" } });
+  }
   const { data, error } = await account.supabase.rpc("change_email_commitment", {
     target_email: account.email, target_day: body.day, operation: body.operation, item_id: body.id,
     item_title: body.operation === "add" ? body.title.trim() : null,

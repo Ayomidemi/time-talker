@@ -12,7 +12,7 @@ export function TodayScreen() {
   function renderCommitments(items: Commitment[]) {
     return (
       <ul className="commitment-list">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <li key={item.id} className={item.done ? "done" : ""}>
             <button type="button" className="check" disabled={hold.commitmentsLoading || hold.commitmentsSaving} onClick={() => hold.toggleDone(item.id)} aria-label="Toggle done">
               <span />
@@ -22,6 +22,16 @@ export function TodayScreen() {
               <small className="commitment-deadline">Added {item.day}</small>
               {item.dueAt ? <small className="commitment-deadline">Due {new Date(item.dueAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</small> : null}
             </div>
+            {!item.done ? (
+              <div className="priority-controls" aria-label={`Priority for ${item.title}`}>
+                <button type="button" className="ghost" aria-label={`Move ${item.title} up`} title="Higher priority"
+                  disabled={index === 0 || hold.commitmentsLoading || hold.commitmentsSaving}
+                  onClick={() => hold.movePriority(item.id, -1)}>↑</button>
+                <button type="button" className="ghost" aria-label={`Move ${item.title} down`} title="Lower priority"
+                  disabled={index === items.length - 1 || hold.commitmentsLoading || hold.commitmentsSaving}
+                  onClick={() => hold.movePriority(item.id, 1)}>↓</button>
+              </div>
+            ) : null}
             <button type="button" className="ghost" disabled={hold.commitmentsLoading || hold.commitmentsSaving} onClick={() => hold.removeCommitment(item.id)}>
               Remove
             </button>
@@ -46,6 +56,7 @@ export function TodayScreen() {
           <button type="button" className="text-link" disabled={hold.commitmentsSaving} onClick={hold.retryCommitments}>Reload commitments</button>
         </div>
       ) : null}
+      {hold.openCommitments.length > 1 ? <p className="empty">Highest priority first. Use the arrows to reorder.</p> : null}
       {renderCommitments(hold.openCommitments)}
       {completed.length ? (
         <details className="history-block">

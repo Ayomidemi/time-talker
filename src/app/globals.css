@@ -649,3 +649,9 @@ a.ghost-btn {
   font-size: 0.75rem;
   margin-top: 4px;
 }
+
+.priority-controls { display: flex; flex-direction: column; gap: 2px; }
+.priority-controls button { min-width: 36px; min-height: 36px; padding: 4px; }
+.priority-controls button:disabled { opacity: 0.3; cursor: default; }
+.commitment-list .title { min-width: 0; overflow-wrap: anywhere; }
+.priority-controls { flex-shrink: 0; }

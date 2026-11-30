@@ -1,6 +1,6 @@
 import type { Commitment } from "./types";
 
-export type CommitmentChange = { operation: "add" | "update" | "delete"; id: string; title?: string; done?: boolean; dueAt?: string | null };
+export type CommitmentChange = { operation: "add" | "update" | "delete" | "move"; id: string; direction?: -1 | 1; title?: string; done?: boolean; dueAt?: string | null };
 
 export async function accountCommitments(day: string, signal: AbortSignal, change?: CommitmentChange): Promise<Commitment[]> {
   const response = await fetch(`/api/commitments?day=${encodeURIComponent(day)}`, {

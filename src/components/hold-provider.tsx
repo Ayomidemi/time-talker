@@ -5,6 +5,7 @@ import { createContext, useContext } from "react";
 import { logoutAccount, saveAccountChanges } from "@/lib/account-client";
 import { AnnouncementSchedule } from "@/lib/announcement-schedule";
 import { accountPreferences } from "@/lib/preferences";
+import { moveCommitment } from "@/lib/commitment-order";
 import { accountCommitments, type CommitmentChange } from "@/lib/commitments-client";
 import { broadcastLogout, clearBrowserData, LOGOUT_CHANNEL } from "@/lib/logout";
 import { checkInPrompt, spokenCheckInPrompt } from "@/lib/prompts";
@@ -101,6 +102,7 @@ type HoldContextValue = {
   addCommitment: (event: FormEvent) => void;
   toggleDone: (id: string) => void;
   removeCommitment: (id: string) => void;
+  movePriority: (id: string, direction: -1 | 1) => void;
   recordCheckIn: (status: CheckInStatus) => void;
   speakNow: () => Promise<void>;
   saveAccountDetails: (event: FormEvent) => Promise<void>;
@@ -402,6 +404,8 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
         items = commitments;
         if (change.operation === "add") {
           items = [...items, { id: change.id, title: change.title!, done: false, day: commitmentDay, dueAt: change.dueAt ?? null, createdAt: new Date().toISOString() }];
+        } else if (change.operation === "move") {
+          items = moveCommitment(items, change.id, change.direction!);
         } else if (change.operation === "update") {
           items = items.map((item) => item.id === change.id ? { ...item, done: change.done! } : item);
         } else {
@@ -437,6 +441,10 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
   function toggleDone(id: string) {
     const item = commitments.find((item) => item.id === id);
     if (item) void changeCommitment({ operation: "update", id, done: !item.done });
+  }
+
+  function movePriority(id: string, direction: -1 | 1) {
+    void changeCommitment({ operation: "move", id, direction });
   }
 
   function removeCommitment(id: string) {
@@ -548,6 +556,7 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
     addCommitment,
     toggleDone,
     removeCommitment,
+    movePriority,
     recordCheckIn,
     speakNow,
     saveAccountDetails,
