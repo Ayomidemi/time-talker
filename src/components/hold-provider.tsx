@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createContext, useContext } from "react";
 import { logoutAccount, saveAccountChanges } from "@/lib/account-client";
+import { ReminderSchedule } from "@/lib/reminder-schedule";
 import { AnnouncementSchedule } from "@/lib/announcement-schedule";
 import { accountPreferences } from "@/lib/preferences";
 import { moveCommitment } from "@/lib/commitment-order";
@@ -178,7 +179,7 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
   const announcedRef = useRef("");
   const [announcementSchedule] = useState(() => new AnnouncementSchedule());
   const speechInFlightRef = useRef(false);
-  const lastNudgeRef = useRef(0);
+  const [reminderSchedule] = useState(() => new ReminderSchedule());
 
   useEffect(() => {
     if (!hydrated) return;
@@ -272,7 +273,7 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
     const key = slotKey(slotDate);
     announcedRef.current = key;
     setPendingSlot(key);
-    lastNudgeRef.current = Date.now();
+    reminderSchedule.openSlot(Date.now(), nudgeGapMs(settings.intensity, settings.cadence));
     const timeLine = phraseFor(new Date(), { includePeriod: settings.includePeriod });
     const text = greetingName ? `${greetingName}. ${timeLine}` : timeLine;
     notify("Hold", checkInPrompt(commitments, settings.intensity));
@@ -286,7 +287,7 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
     announcedRef.current = key;
     setPendingSlot(key);
     // Start the nudge clock so the first reminder can arrive inside this interval.
-    lastNudgeRef.current = Date.now() - nudgeGapMs(settings.intensity, settings.cadence) + 15_000;
+    reminderSchedule.openSlot(Date.now(), 15_000);
   }
 
   const onClockTick = useEffectEvent(() => {
@@ -296,6 +297,12 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
     const day = todayKey(current);
     if (day !== commitmentDay) {
       setCommitmentDay(day);
+    }
+    if (!commitmentsLoading && !commitmentsError) {
+      const focus = commitments.find((item) => !item.done)?.id ?? null;
+      if (reminderSchedule.setFocus(focus, current.getTime())) {
+        setPendingSlot(focus ? `focus:${focus}` : null);
+      }
     }
     const activeCadence = settingsReady && settings.enabled ? settings.cadence : "off";
     const due = announcementSchedule.due(current, activeCadence);
@@ -309,12 +316,15 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
     if (boundary && current.getTime() - boundary.getTime() >= SLOT_ANNOUNCE_WINDOW_MS) beginPendingSlot(boundary);
     if (!pendingSlot) return;
     const gap = nudgeGapMs(settings.intensity, settings.cadence);
-    if (Date.now() - lastNudgeRef.current < gap) return;
-    lastNudgeRef.current = Date.now();
+    if (commitmentsLoading || commitmentsError) return;
+    const ticket = reminderSchedule.due(current.getTime());
+    if (ticket === null) return;
     const prompt = checkInPrompt(commitments, settings.intensity);
     const spoken = spokenCheckInPrompt(commitments, settings.intensity);
     notify(settings.intensity === "annoying" ? "Hold — still waiting" : "Hold", prompt);
-    void announce(spoken);
+    void announce(spoken).then((succeeded) => {
+      reminderSchedule.settled(ticket, Date.now(), succeeded, gap);
+    });
   });
 
   useEffect(() => {
@@ -463,6 +473,7 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
     appendCheckIn(entry);
     setCheckIns((prev) => [entry, ...prev].slice(0, 40));
     setLastCheckIn(status);
+    reminderSchedule.checkIn();
     setPendingSlot(null);
   }
 
