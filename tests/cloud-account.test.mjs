@@ -139,3 +139,21 @@ test("priority moves use the cookie account and reject invalid direction", async
   assert.equal((await commitments.POST(request({ operation: "move", id, day: "2026-11-30", direction: 0 }))).status, 400);
   assert.equal(calls.length, 1);
 });
+
+test("editing sends title and deadline without changing completion state or account", async () => {
+  const { commitments, calls } = routes();
+  const response = await commitments.POST(request({ operation: "edit", id, day: "2026-12-02", title: " Updated task ", dueAt: "2026-12-03T10:30:00+01:00", done: false, email: "other@example.com" }));
+  assert.equal(response.status, 200);
+  assert.equal(calls[0].args.target_email, "ada@example.com");
+  assert.equal(calls[0].args.item_title, "Updated task");
+  assert.equal(calls[0].args.item_due_at, "2026-12-03T09:30:00.000Z");
+  assert.equal(calls[0].args.item_done, null);
+  assert.equal((await commitments.POST(request({ operation: "edit", id, day: "2026-12-02", title: " " }))).status, 400);
+  assert.equal((await commitments.POST(request({ operation: "edit", id, day: "2026-12-02", title: "Task", dueAt: "invalid" }))).status, 400);
+});
+
+test("editing can explicitly remove an optional deadline", async () => {
+  const { commitments, calls } = routes();
+  assert.equal((await commitments.POST(request({ operation: "edit", id, day: "2026-12-02", title: "Task", dueAt: null }))).status, 200);
+  assert.equal(calls[0].args.item_due_at, null);
+});

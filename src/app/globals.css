@@ -655,3 +655,7 @@ a.ghost-btn {
 .priority-controls button:disabled { opacity: 0.3; cursor: default; }
 .commitment-list .title { min-width: 0; overflow-wrap: anywhere; }
 .priority-controls { flex-shrink: 0; }
+
+.commitment-editor { width: 100%; margin-top: 0; }
+.commitment-edit-actions { display: flex; gap: 8px; }
+.commitment-row-actions { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }

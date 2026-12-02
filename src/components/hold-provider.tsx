@@ -103,6 +103,7 @@ type HoldContextValue = {
   addCommitment: (event: FormEvent) => void;
   toggleDone: (id: string) => void;
   removeCommitment: (id: string) => void;
+  editCommitment: (id: string, title: string, dueAt: string | null) => Promise<boolean>;
   movePriority: (id: string, direction: -1 | 1) => void;
   recordCheckIn: (status: CheckInStatus) => void;
   speakNow: () => Promise<void>;
@@ -414,6 +415,8 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
         items = commitments;
         if (change.operation === "add") {
           items = [...items, { id: change.id, title: change.title!, done: false, day: commitmentDay, dueAt: change.dueAt ?? null, createdAt: new Date().toISOString() }];
+        } else if (change.operation === "edit") {
+          items = items.map((item) => item.id === change.id ? { ...item, title: change.title!, dueAt: change.dueAt ?? null } : item);
         } else if (change.operation === "move") {
           items = moveCommitment(items, change.id, change.direction!);
         } else if (change.operation === "update") {
@@ -455,6 +458,11 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
 
   function movePriority(id: string, direction: -1 | 1) {
     void changeCommitment({ operation: "move", id, direction });
+  }
+
+  function editCommitment(id: string, title: string, dueAt: string | null) {
+    if (!title.trim() || title.trim().length > 120) return Promise.resolve(false);
+    return changeCommitment({ operation: "edit", id, title: title.trim(), dueAt });
   }
 
   function removeCommitment(id: string) {
@@ -567,6 +575,7 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
     addCommitment,
     toggleDone,
     removeCommitment,
+    editCommitment,
     movePriority,
     recordCheckIn,
     speakNow,

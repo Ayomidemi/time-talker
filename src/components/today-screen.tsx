@@ -1,18 +1,26 @@
 "use client";
 
+import { useState } from "react";
+import { CommitmentEditor } from "@/components/commitment-editor";
 import { statusLabel } from "@/lib/prompts";
 import type { Commitment } from "@/lib/types";
 import { useHold } from "@/components/hold-provider";
 
 export function TodayScreen() {
   const hold = useHold();
+  const [editingId, setEditingId] = useState<string | null>(null);
   if (!hold.hydrated) return <div className="boot">Hold</div>;
 
   const completed = hold.commitments.filter((item) => item.done);
   function renderCommitments(items: Commitment[]) {
     return (
       <ul className="commitment-list">
-        {items.map((item, index) => (
+        {items.map((item, index) => editingId === item.id ? (
+          <li key={item.id}>
+            <CommitmentEditor item={item} busy={hold.commitmentsLoading || hold.commitmentsSaving}
+              onSave={hold.editCommitment} onCancel={() => setEditingId(null)} />
+          </li>
+        ) : (
           <li key={item.id} className={item.done ? "done" : ""}>
             <button type="button" className="check" disabled={hold.commitmentsLoading || hold.commitmentsSaving} onClick={() => hold.toggleDone(item.id)} aria-label="Toggle done">
               <span />
@@ -32,9 +40,14 @@ export function TodayScreen() {
                   onClick={() => hold.movePriority(item.id, 1)}>↓</button>
               </div>
             ) : null}
+            <div className="commitment-row-actions">
+            <button type="button" className="ghost" disabled={hold.commitmentsLoading || hold.commitmentsSaving || editingId !== null} onClick={() => setEditingId(item.id)}>
+              Edit
+            </button>
             <button type="button" className="ghost" disabled={hold.commitmentsLoading || hold.commitmentsSaving} onClick={() => hold.removeCommitment(item.id)}>
               Remove
             </button>
+            </div>
           </li>
         ))}
       </ul>

@@ -55,6 +55,8 @@ Run `supabase/migrations/20261125_commitment_history.sql` after the deadlines mi
 
 Run `supabase/migrations/20261130_commitment_priority.sql` after the history migration to enable saved priority order. Use the up/down buttons on unfinished commitments; the first item is the highest priority and is used in reminders. New commitments go to the bottom. Guests save order locally, and signed-in profiles save it in Supabase. Existing tasks, dates, and deadlines are preserved.
 
+Run `supabase/migrations/20261202_edit_commitments.sql` after the priority migration to enable editing saved commitments. **Edit** opens title and optional deadline fields for active or completed items. **Save** persists changes; **Cancel** leaves the item unchanged. Editing preserves priority, completion status, and the original creation date.
+
 ## Checks
 
 Run `npm run lint`, `npm test`, and `npm run build`. If your environment prevents Turbopack from starting its compiler process, use `npm run build -- --webpack`.
