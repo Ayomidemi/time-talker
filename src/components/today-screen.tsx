@@ -41,11 +41,16 @@ export function TodayScreen() {
               </div>
             ) : null}
             <div className="commitment-row-actions">
-            <button type="button" className="ghost" disabled={hold.commitmentsLoading || hold.commitmentsSaving || editingId !== null} onClick={() => setEditingId(item.id)}>
-              Edit
+            <button type="button" className="ghost commitment-icon-btn" aria-label={`Edit ${item.title}`} title="Edit" disabled={hold.commitmentsLoading || hold.commitmentsSaving || editingId !== null} onClick={() => setEditingId(item.id)}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="m16 3 5 5L8 21H3v-5L16 3Z" />
+                <path d="m13 6 5 5" />
+              </svg>
             </button>
-            <button type="button" className="ghost" disabled={hold.commitmentsLoading || hold.commitmentsSaving} onClick={() => hold.removeCommitment(item.id)}>
-              Remove
+            <button type="button" className="ghost commitment-icon-btn" aria-label={`Remove ${item.title}`} title="Remove" disabled={hold.commitmentsLoading || hold.commitmentsSaving} onClick={() => hold.removeCommitment(item.id)}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
+              </svg>
             </button>
             </div>
           </li>
