@@ -100,6 +100,30 @@ export function YouScreen() {
           </select>
         </label>
 
+        <div className="row">
+          <div>
+            <p className="row-title">Keep screen awake</p>
+            <p className="row-help">
+              {!hold.wakeLockSupported
+                ? "Not supported in this browser."
+                : hold.keepAwake
+                  ? "Prevents sleep while Hold is open (1 hr idle timeout)."
+                  : "Your device can sleep normally."}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="switch"
+            disabled={!hold.wakeLockSupported}
+            role="switch"
+            aria-checked={hold.wakeLockSupported && hold.keepAwake}
+            aria-label="Keep screen awake"
+            onClick={() => hold.setKeepAwake(!hold.keepAwake)}
+          >
+            <span className="knob" />
+          </button>
+        </div>
+
         <label className="check-line">
           <input
             type="checkbox"

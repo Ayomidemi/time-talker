@@ -11,14 +11,17 @@ import { accountCommitments, type CommitmentChange } from "@/lib/commitments-cli
 import { broadcastLogout, clearBrowserData, LOGOUT_CHANNEL } from "@/lib/logout";
 import { checkInPrompt, spokenCheckInPrompt } from "@/lib/prompts";
 import { ensureNotificationPermission, notify, speak, stopSpeech } from "@/lib/speech";
+import { isWakeLockSupported, WAKE_LOCK_TIMEOUT_MS, WakeLockController } from "@/lib/wake-lock";
 import {
   appendCheckIn,
   loadCheckIns,
   loadCommitments,
+  loadKeepAwake,
   loadProfile,
   loadSettings,
   loadAccountSettings,
   saveAccountSettings,
+  saveKeepAwake,
   newId,
   saveCommitments,
   saveProfile,
@@ -109,6 +112,10 @@ type HoldContextValue = {
   speakNow: () => Promise<void>;
   saveAccountDetails: (event: FormEvent) => Promise<void>;
   enableAnnoyingExtras: () => Promise<void>;
+  keepAwake: boolean;
+  wakeLockSupported: boolean;
+  wakeLockActive: boolean;
+  setKeepAwake: (enabled: boolean) => void;
   logout: () => Promise<void>;
 };
 
@@ -175,8 +182,12 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
   const [error, setError] = useState<string | null>(null);
 
   const [loggingOut, setLoggingOut] = useState(false);
+  const [keepAwake, setKeepAwakeState] = useState(() => hydrated ? loadKeepAwake() : true);
+  const [wakeLockActive, setWakeLockActive] = useState(false);
+  const wakeLockSupported = hydrated && isWakeLockSupported();
   const loggingOutRef = useRef(false);
   const clockTimerRef = useRef<number | null>(null);
+  const wakeLockRef = useRef<WakeLockController | null>(null);
   const announcedRef = useRef("");
   const [announcementSchedule] = useState(() => new AnnouncementSchedule());
   const speechInFlightRef = useRef(false);
@@ -344,6 +355,27 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
     };
   }, [hydrated]);
 
+  useEffect(() => {
+    if (!hydrated || !keepAwake || loggingOut || !wakeLockSupported) return;
+    const controller = new WakeLockController({
+      timeoutMs: WAKE_LOCK_TIMEOUT_MS,
+      onStateChange: setWakeLockActive,
+    });
+    wakeLockRef.current = controller;
+    controller.enable();
+    return () => {
+      controller.dispose();
+      if (wakeLockRef.current === controller) wakeLockRef.current = null;
+    };
+  }, [hydrated, keepAwake, loggingOut, wakeLockSupported]);
+
+  function setKeepAwake(enabled: boolean) {
+    if (loggingOutRef.current) return;
+    setKeepAwakeState(enabled);
+    saveKeepAwake(enabled);
+    if (!enabled) setWakeLockActive(false);
+  }
+
   async function updateSettings(partial: Partial<Settings>) {
     const controller = settingsRequestRef.current;
     if (loggingOutRef.current || !settingsReady || !controller || controller.signal.aborted || settingsMutationRef.current) return;
@@ -372,6 +404,8 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
     nameRequestRef.current?.abort();
     setLoggingOut(true);
     if (clockTimerRef.current !== null) window.clearInterval(clockTimerRef.current);
+    wakeLockRef.current?.dispose();
+    wakeLockRef.current = null;
     stopSpeech();
     setAuthLoading(true);
     if (broadcast) broadcastLogout();
@@ -581,6 +615,10 @@ function LocalHoldProvider({ children, hydrated }: { children: React.ReactNode; 
     speakNow,
     saveAccountDetails,
     enableAnnoyingExtras,
+    keepAwake,
+    wakeLockSupported,
+    wakeLockActive,
+    setKeepAwake,
     logout,
   };
 

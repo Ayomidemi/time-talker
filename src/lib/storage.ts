@@ -6,6 +6,7 @@ const SETTINGS_KEY = "hold.settings";
 const COMMITMENTS_KEY = "hold.commitments";
 const CHECKINS_KEY = "hold.checkins";
 const PROFILE_KEY = "hold.profile";
+const KEEP_AWAKE_KEY = "hold.keepAwake";
 
 export type Profile = {
   name: string;
@@ -36,6 +37,14 @@ export function loadSettings(): Settings {
 
 export function saveSettings(settings: Settings) {
   writeJson(SETTINGS_KEY, settings);
+}
+
+export function loadKeepAwake(): boolean {
+  return readJson<boolean>(KEEP_AWAKE_KEY, true);
+}
+
+export function saveKeepAwake(enabled: boolean) {
+  writeJson(KEEP_AWAKE_KEY, enabled);
 }
 
 export function loadCommitments(day?: string): Commitment[] {
