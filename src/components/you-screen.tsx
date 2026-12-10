@@ -105,10 +105,7 @@ export function YouScreen() {
             <p className="row-title">Keep screen awake</p>
             <p className="row-help">
               {!hold.wakeLockSupported
-                ? "Not supported in this browser."
-                : hold.keepAwake
-                  ? "Prevents sleep while Hold is open (1 hr idle timeout)."
-                  : "Your device can sleep normally."}
+                && "Not supported in this browser." }
             </p>
           </div>
           <button
