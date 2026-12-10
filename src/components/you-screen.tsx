@@ -102,7 +102,7 @@ export function YouScreen() {
 
         <div className="row">
           <div>
-            <p className="row-title">Keep screen awake</p>
+            <p className="row-title" style={{ marginTop: "16px" }}>Keep screen awake</p>
             <p className="row-help">
               {!hold.wakeLockSupported
                 && "Not supported in this browser." }
