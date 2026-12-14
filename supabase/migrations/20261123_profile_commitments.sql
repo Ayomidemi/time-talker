@@ -1,4 +1,4 @@
--- Run after 20261123_email_accounts.sql. Email-only access remains unverified.
+-- Run after 20261123_email_accounts.sql. Email-only access remains unverified. To run:
 begin;
 create table if not exists public.email_commitments (
   id uuid primary key default gen_random_uuid(),
