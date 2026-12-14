@@ -1,4 +1,4 @@
--- Run after 20261123_profile_commitments.sql. Existing rows retain a null deadline.
+-- Run after 20261123_profile_commitments.sql. Existing rows retain a null deadline. To run:
 begin;
 alter table public.email_commitments add column if not exists due_at timestamptz;
 -- Replace the old overload so calls without a deadline also use the unlimited version.
