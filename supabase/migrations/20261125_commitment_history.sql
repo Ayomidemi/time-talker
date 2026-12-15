@@ -1,5 +1,5 @@
 -- Show all saved commitments; dates organize records but do not hide them.
--- Run after 20261123_commitment_deadlines.sql. No rows are deleted or moved.
+-- Run after 20261123_commitment_deadlines.sql. No rows are deleted or moved. To run: 
 begin;
 create or replace function public.email_commitments_for_day(target_email text, target_day date)
 returns jsonb language sql stable security definer set search_path = pg_catalog as $$
