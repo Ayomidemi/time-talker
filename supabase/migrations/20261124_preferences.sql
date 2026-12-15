@@ -1,4 +1,4 @@
--- Run after the email accounts migration. Preferences belong to each email profile.
+-- Run after the email accounts migration. Preferences belong to each email profile. To run:
 begin;
 alter table public.email_accounts add column if not exists preferences jsonb not null
   default '{"cadence":"half","intensity":"gentle","includePeriod":true,"enabled":true}'::jsonb;
